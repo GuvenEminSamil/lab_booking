@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}Equipment Catalog{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-grid"></i> Equipment Catalog</h2>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4 p-3">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-md-3">
+            <label class="form-label">Search</label>
+            <input type="text" name="name" value="{{ request.GET.name }}" class="form-control" placeholder="Search equipment...">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Category</label>
+            <select name="category" class="form-select">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if request.GET.category == cat.id|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Status</label>
+            <select name="status" class="form-select">
+                <option value="">All</option>
+                <option value="available" {% if request.GET.status == 'available' %}selected{% endif %}>Available</option>
+                <option value="maintenance" {% if request.GET.status == 'maintenance' %}selected{% endif %}>Maintenance</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label">Free on</label>
+            <input type="date" name="available_on" value="{{ request.GET.available_on }}" class="form-control">
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-dark w-100">Filter</button>
+            <a href="{% url 'equipment-list-view' %}" class="btn btn-outline-secondary w-100 mt-1">Reset</a>
+        </div>
+    </form>
+</div>
+
+<!-- Equipment Grid -->
+<div class="row row-cols-1 row-cols-md-3 g-4">
+    {% for item in equipment %}
+    <div class="col">
+        <div class="card h-100 equipment-card">
+            {% if item.photo %}
+            <img src="{{ item.photo.url }}" class="card-img-top" style="height:200px; object-fit:cover;" alt="{{ item.name }}">
+            {% else %}
+            <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height:200px;">
+                <i class="bi bi-camera text-white" style="font-size:3rem;"></i>
+            </div>
+            {% endif %}
+            <div class="card-body">
+                <h5 class="card-title">{{ item.name }}</h5>
+                <p class="text-muted small">{{ item.category.name }}</p>
+                <p class="card-text">{{ item.description|truncatewords:20 }}</p>
+                <p class="small text-muted"><i class="bi bi-geo-alt"></i> {{ item.location|default:"N/A" }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center">
+                {% if item.status == 'available' %}
+                <span class="badge bg-success">Available</span>
+                {% elif item.status == 'maintenance' %}
+                <span class="badge bg-warning text-dark">Maintenance</span>
+                {% else %}
+                <span class="badge bg-secondary">Retired</span>
+                {% endif %}
+                {% if user.is_authenticated and item.status == 'available' %}
+                <a href="{% url 'book-equipment' item.pk %}" class="btn btn-sm btn-dark">
+                    <i class="bi bi-calendar-plus"></i> Book
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">No equipment found matching your filters.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
